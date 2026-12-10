@@ -1,9 +1,15 @@
 <?php
 // Authors: Anh Duc Nguyen, Nhan X. Nguyen, and John Shenasky
-$server = 'cray.cs.gettysburg.edu';
-$dbase = 'f26_ajn';
-$user = 'nguynh01';
-$pass = 'nguynh01';
+$server = getenv('CLASSEXP_DB_HOST') ?: 'cray.cs.gettysburg.edu';
+$dbase = getenv('CLASSEXP_DB_NAME') ?: 'f26_nguyan06';
+$user = getenv('CLASSEXP_DB_USER') ?: 'nguyan06';
+$pass = getenv('CLASSEXP_DB_PASSWORD');
+
+if ($pass === false || $pass === '') {
+    error_log('ClassExp database password is not configured.');
+    $db = null;
+    return;
+}
 
 $dsn = "mysql:host=$server;dbname=$dbase;charset=utf8mb4";
 

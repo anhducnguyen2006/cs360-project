@@ -57,15 +57,20 @@ Database
   student_evaluations.professor_id, the supplied course catalog, and real
   section/enrollment records. Do not replace real enrollment data with the
   local test fixture.
-- db_connect.php currently points at the team's shared course database.
+- db_connect.php defaults to the account-specific f26_nguyan06 database.
+  Copy .htaccess.example to .htaccess on the server and replace the password
+  placeholder there. Do not commit or share the completed .htaccess file.
+  The password is deliberately not stored in the PHP source.
+- Import db_backup_proj3.sql into the disposable f26_nguyan06 database using
+  phpMyAdmin's Import tab. This backup drops and recreates the project tables.
 
 Main landing page
 -----------------
-Previously recorded deployment:
-https://cs.gettysburg.edu/~nguynh01/cs360/proj2/dashboard.php?op=home
-This is the earlier proj2 deployment and does not include these local changes.
-The files must be uploaded to the final proj3 directory before testing this
-version online.
+Current project directory:
+https://cs.gettysburg.edu/~nguyan06/cs360/final-project/
+index.php redirects the directory URL to dashboard.php?op=home. Upload the
+updated project files, create the server-side .htaccess from the example, and
+import the SQL backup before testing the live application.
 
 Local test accounts
 -------------------
