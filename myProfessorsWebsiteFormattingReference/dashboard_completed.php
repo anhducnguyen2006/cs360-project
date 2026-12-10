@@ -36,36 +36,41 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <LINK rel="stylesheet" href="style.css">
 </HEAD>
 
-<BODY>
+<BODY<?php if ($op !== 'student' || !$student) print ' class="public-page"'; ?>>
+    <?php
+    switch ($op) {
+        case 'student':
+            $message = $_SESSION['message'] ?? '';
+            unset($_SESSION['message']);
+
+            if (!$student) {
+                showSignInPage($message);
+                break;
+            }
+    ?>
     <DIV class="container">
         <H1>ClassExp</H1>
         <DIV class="menu">
             <A href="?op=home">Home</A>
             <A href="?op=student">Student dashboard</A>
-            <?php if ($student)
-                showLogoutForm(); ?>
+            <?php showLogoutForm(); ?>
         </DIV>
         <DIV class="main">
             <?php
-            if (!empty($_SESSION['message'])) {
-                print '<P class="message">' . h($_SESSION['message']) . '</P>';
-                unset($_SESSION['message']);
+            if ($message !== '') {
+                print '<P class="message">' . h($message) . '</P>';
             }
-            switch ($op) {
-                case 'student':
-                    if ($student) {
-                        showStudentDashboard($db, $student);
-                    } else {
-                        showLoginForm();
-                    }
-                    break;
-                default:
-                    showLandingPage();
-                    break;
-            }
+            showStudentDashboard($db, $student);
             ?>
         </DIV>
     </DIV>
+    <?php
+            break;
+        default:
+            showLandingPage($student);
+            break;
+    }
+    ?>
 </BODY>
 
 </HTML>
