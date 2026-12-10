@@ -14,15 +14,87 @@ function checkForm()
     }
 }
 
-function showLandingPage()
+function showSiteHeader($student, $showHome = false)
 {
     ?>
-    <H2>Real Experience. Better Choices.</H2>
-    <P>ClassExp is a class evaluation platform. Students share ratings and
-        comments about classes they have completed.</P>
-    <P>Rate teaching clarity, workload, grading fairness, and your overall
-        experience to help future students choose their classes.</P>
-    <P><A href="?op=student">Go to the student dashboard</A></P>
+    <HEADER class="landing-header">
+        <A class="landing-brand" href="?op=home" aria-label="ClassExp home">
+            <IMG class="landing-logo" src="gettysburg-college-seal.png"
+                alt="Gettysburg College seal" width="60" height="60">
+            <SPAN>Class<SPAN class="landing-accent">Exp</SPAN></SPAN>
+        </A>
+        <NAV class="landing-nav" aria-label="Main navigation">
+            <?php if ($showHome) { ?>
+                <A href="?op=home">Home</A>
+            <?php } elseif ($student) { ?>
+                <A href="?op=student">Student dashboard</A>
+                <?php showLogoutForm(); ?>
+            <?php } else { ?>
+                <A href="?op=student">Sign in</A>
+                <BUTTON type="button" disabled title="Sign-up is coming soon"
+                    aria-label="Sign up (coming soon)">Sign up</BUTTON>
+            <?php } ?>
+        </NAV>
+    </HEADER>
+    <?php
+}
+
+function showLandingPage($student)
+{
+    // These examples illustrate the review format without publishing student records.
+    $samples = [
+        [
+            'MATH 220 · Multivariable Calculus', 'Course review', '4.2',
+            'Challenging but rewarding. The homework made the harder concepts click.',
+            ['Challenging', 'Fair grading', 'Helpful materials']
+        ],
+        [
+            'Student Performance', 'Professor evaluation', '4.8',
+            'Came prepared, contributed to discussions, and worked well in groups.',
+            ['Participation', 'Preparedness', 'Teamwork']
+        ],
+        [
+            'CS 111 · Introduction to Computer Science', 'Course review', '4.6',
+            'Clear explanations and projects that put the concepts into practice.',
+            ['Clear teaching', 'Manageable workload', 'Fair grading']
+        ]
+    ];
+    showSiteHeader($student);
+    ?>
+    <MAIN class="landing-hero">
+        <DIV class="landing-layout">
+            <DIV class="landing-intro">
+                <H1>Real Experience. <SPAN>Better Choices.</SPAN></H1>
+                <P class="landing-description">Share what a class was really like. Rate the teaching,
+                    workload, and grading to help Gettysburg College students choose their next course.</P>
+                <DIV class="landing-search">
+                    <SPAN class="search-icon" aria-hidden="true"></SPAN>
+                    <SPAN>Search for a course or student</SPAN>
+                    <SPAN class="search-status">Coming soon</SPAN>
+                </DIV>
+            </DIV>
+
+            <SECTION class="landing-examples" aria-label="Review examples">
+                <?php foreach ($samples as [$title, $type, $rating, $comment, $tags]) { ?>
+                    <ARTICLE class="sample-card">
+                        <H2><?php print h($title); ?></H2>
+                        <P class="sample-type"><?php print h($type); ?></P>
+                        <P class="sample-rating">
+                            <SPAN class="sample-stars" aria-hidden="true"
+                                style="--filled: <?php print (float) $rating * 20; ?>%">★★★★★</SPAN>
+                            <STRONG><?php print h($rating); ?> / 5</STRONG>
+                        </P>
+                        <P class="sample-comment">“<?php print h($comment); ?>”</P>
+                        <UL class="sample-tags">
+                            <?php foreach ($tags as $tag) { ?>
+                                <LI><?php print h($tag); ?></LI>
+                            <?php } ?>
+                        </UL>
+                    </ARTICLE>
+                <?php } ?>
+            </SECTION>
+        </DIV>
+    </MAIN>
     <?php
 }
 
@@ -35,18 +107,26 @@ function getStudent($db, $uid)
     return $sql->fetch();
 }
 
-function showLoginForm()
+function showSignInPage($message)
 {
+    showSiteHeader(null, true);
     ?>
-    <H2>Student sign in</H2>
-    <FORM method="POST" action="?op=login">
-        <INPUT type="hidden" name="token" value="<?php print h($_SESSION['token']); ?>">
-        <LABEL for="email">Email</LABEL>
-        <INPUT id="email" type="email" name="email" autocomplete="username" required>
-        <LABEL for="password">Password</LABEL>
-        <INPUT id="password" type="password" name="password" autocomplete="current-password" required>
-        <BUTTON type="submit">Sign in</BUTTON>
-    </FORM>
+    <MAIN class="landing-hero sign-in-main">
+        <SECTION class="sign-in-panel" aria-labelledby="sign-in-title">
+            <H1 id="sign-in-title">Student sign in</H1>
+            <?php if ($message !== '') { ?>
+                <P class="sign-in-error" role="alert"><?php print h($message); ?></P>
+            <?php } ?>
+            <FORM method="POST" action="?op=login">
+                <INPUT type="hidden" name="token" value="<?php print h($_SESSION['token']); ?>">
+                <LABEL for="email">Email</LABEL>
+                <INPUT id="email" type="email" name="email" autocomplete="username" required>
+                <LABEL for="password">Password</LABEL>
+                <INPUT id="password" type="password" name="password" autocomplete="current-password" required>
+                <BUTTON type="submit">Sign in</BUTTON>
+            </FORM>
+        </SECTION>
+    </MAIN>
     <?php
 }
 
