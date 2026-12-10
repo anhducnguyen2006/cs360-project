@@ -38,6 +38,33 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         case 'delete':
             $_SESSION['message'] = deleteStudentEvaluation($db, $student['user_id'] ?? 0, $_POST);
             break;
+        case 'admin-course-save':
+        case 'admin-course-delete':
+        case 'admin-professor-save':
+        case 'admin-professor-delete':
+            if (!$student || $student['role'] !== 'admin') {
+                http_response_code(403);
+                exit('Administrator access required.');
+            }
+            switch ($op) {
+                case 'admin-course-save':
+                    $_SESSION['message'] = saveAdminCourse($db, $_POST);
+                    $destination = 'admin&tab=courses';
+                    break;
+                case 'admin-course-delete':
+                    $_SESSION['message'] = deleteAdminCourse($db, $_POST);
+                    $destination = 'admin&tab=courses';
+                    break;
+                case 'admin-professor-save':
+                    $_SESSION['message'] = saveAdminProfessor($db, $_POST);
+                    $destination = 'admin&tab=professors';
+                    break;
+                case 'admin-professor-delete':
+                    $_SESSION['message'] = deleteAdminProfessor($db, $_POST);
+                    $destination = 'admin&tab=professors';
+                    break;
+            }
+            break;
         case 'logout':
             unset($_SESSION['uid']);
             $destination = 'home';
@@ -67,7 +94,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $message = $_SESSION['message'] ?? '';
             unset($_SESSION['message']);
 
-            if ($student) {
+            if ($student && $student['role'] === 'admin') {
+                showAdminDashboard($db, $student, 'courses', $message);
+            } elseif ($student && $student['role'] === 'student') {
                 showStudentDashboard($db, $student, $message);
             } elseif (isLocalDevelopment() && ($_GET['view'] ?? '') === 'dashboard') {
                 showLocalDashboard('student');
@@ -84,12 +113,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             showCoursesPage($db, $student, $_GET['q'] ?? '');
             break;
         case 'professor':
-        case 'admin':
             if (isLocalDevelopment()) {
                 showLocalDashboard($op);
                 break;
             }
-            // Staff access will use server-side role checks once connected.
+            // Professor access is not implemented yet.
+            showLandingPage($student);
+            break;
+        case 'admin':
+            $message = $_SESSION['message'] ?? '';
+            unset($_SESSION['message']);
+            if ($student && $student['role'] === 'admin') {
+                showAdminDashboard($db, $student, $_GET['tab'] ?? '', $message);
+            } else {
+                http_response_code($student ? 403 : 401);
+                showSignInPage($student ? 'Administrator access required.' : 'Sign in with an administrator account.');
+            }
+            break;
         default:
             showLandingPage($student);
             break;

@@ -18,20 +18,23 @@ Completely implemented functionality and contributors
   data - John Shenasky.
 
 New accounts use the database's student role internally. Enrollment is not
-verified when submitting an evaluation. Professor-specific and administrator
-workflows are not enabled.
+verified when submitting an evaluation. Professor-specific workflows are not
+enabled. Administrators sign in through the regular sign-in form and are
+authorized by their database role.
 
 Partial implementations
 ------------------------
 - Professor dashboard: a placeholder only; no professor authentication or
   student-evaluation workflow. Owner: Nhan X. Nguyen.
-- Administrator course/section management and review moderation: placeholders
-  only; not connected to the database. Owner: John Shenasky.
+- Administrator course and professor-directory management: add, edit, and
+  delete actions are connected to the database. Records with sections or
+  evaluations cannot be deleted. Section management and review moderation
+  remain unimplemented.
 
 Planned, not implemented
 ------------------------
 - Professor accounts and workflows for evaluating students.
-- Administrator authentication, course/section management, and moderation.
+- Administrator section management and review moderation.
 - Analytics charts and AI-generated evaluation summaries.
 
 Database and installation
@@ -58,6 +61,11 @@ Testing
 - index.php redirects to dashboard.php?op=home.
 - General account: create one using Sign up. In the disposable SQL backup,
   alex.chen@example.edu / ClassExp360! is a sample account.
-- Administrator: no administrator-specific functionality is implemented.
+- Administrator: in the disposable SQL backup, sign in as
+  avery.davis@example.edu / ClassExp360! and open Admin dashboard. Do not use
+  this sample password for a real deployment; create a private admin account
+  with a strong password in the configured database. To promote an account
+  created through Sign up, a database administrator can run
+  UPDATE users SET role='admin' WHERE email='account@example.edu';
 - Professor: professor login is not implemented; directory records are not
   usable as sign-in accounts.
