@@ -1,11 +1,16 @@
 <?php
+$op = $_GET['op'] ?? 'home';
+if ($op === 'professor-sign-in') {
+    header('Location: dashboard.php?op=student');
+    exit();
+}
+
 session_start();
 include("util.php");
 
 if (!isset($_SESSION['token'])) {
     $_SESSION['token'] = bin2hex(random_bytes(16));
 }
-$op = $_GET['op'] ?? 'home';
 $student = getStudent($db, $_SESSION['uid'] ?? 0);
 
 // Handle submitted forms before displaying the page.
@@ -33,39 +38,34 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <META charset="UTF-8">
     <META name="viewport" content="width=device-width, initial-scale=1">
     <TITLE>ClassExp</TITLE>
-    <LINK rel="stylesheet" href="style.css">
+    <LINK rel="stylesheet" href="style.css?v=<?php print filemtime(__DIR__ . '/style.css'); ?>">
 </HEAD>
 
-<BODY<?php if ($op !== 'student' || !$student) print ' class="public-page"'; ?>>
+<BODY class="site-page">
     <?php
     switch ($op) {
         case 'student':
             $message = $_SESSION['message'] ?? '';
             unset($_SESSION['message']);
 
-            if (!$student) {
+            if ($student) {
+                showStudentDashboard($db, $student, $message);
+            } elseif (isLocalDevelopment() && ($_GET['view'] ?? '') === 'dashboard') {
+                showLocalDashboard('student');
+            } else {
                 showSignInPage($message);
+            }
+            break;
+        case 'courses':
+            showCoursesPage($student, $_GET['q'] ?? '');
+            break;
+        case 'professor':
+        case 'admin':
+            if (isLocalDevelopment()) {
+                showLocalDashboard($op);
                 break;
             }
-    ?>
-    <DIV class="container">
-        <H1>ClassExp</H1>
-        <DIV class="menu">
-            <A href="?op=home">Home</A>
-            <A href="?op=student">Student dashboard</A>
-            <?php showLogoutForm(); ?>
-        </DIV>
-        <DIV class="main">
-            <?php
-            if ($message !== '') {
-                print '<P class="message">' . h($message) . '</P>';
-            }
-            showStudentDashboard($db, $student);
-            ?>
-        </DIV>
-    </DIV>
-    <?php
-            break;
+            // Staff access will use server-side role checks once connected.
         default:
             showLandingPage($student);
             break;
