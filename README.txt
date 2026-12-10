@@ -17,18 +17,19 @@ Completely implemented
   X. Nguyen and John Shenasky.
 - Professor directory cards with expandable ratings and recent anonymous
   comments - Nhan X. Nguyen and John Shenasky.
-- Student sign-in/sign-out and student-submitted ratings for completed
-  sections - Anh Duc Nguyen.
-- Evaluation history, editing, and deletion, scoped to the signed-in student
+- General account sign-up/sign-in and ratings for completed sections - Anh
+  Duc Nguyen.
+- Evaluation history, editing, and deletion, scoped to the signed-in account
   - Anh Duc Nguyen.
 - Database schema and supplied course/professor directory records - John
   Shenasky.
 
-Ratings and public comments come only from student-submitted evaluations. The
-test database contains no invented course or professor ratings. Professor
-assignments can vary by term: students select who taught their completed
-section; when a section has a recorded instructor, the server checks that
-selection against it.
+Ratings and public comments come only from submitted evaluations. New accounts
+are stored with the database's student role for now; professor-specific
+accounts and workflows remain future work. Users choose a completed course
+section and the professor they had. Enrollment is not verified in this MVP.
+When a section has a recorded instructor, the server checks that selection
+against it.
 
 Partially implemented
 ---------------------
@@ -50,12 +51,12 @@ Database
 - db_backup_proj3.sql is a complete MySQL schema-and-data backup for a
   disposable local/test database. It drops and recreates the project tables;
   do not import it into a database containing data you need to keep.
-- Its one completed CS 111 enrollment is explicitly a local posting-workflow
-  fixture, not a claim about a real class offering or professor assignment.
+- Its completed CS 111 section and enrollment are local test fixtures, not a
+  claim about a real class offering or professor assignment.
 - To test the live site, export and back up the shared database first, then
   apply an appropriate schema/data update so it includes the professors table,
   student_evaluations.professor_id, the supplied course catalog, and real
-  section/enrollment records. Do not replace real enrollment data with the
+  section records. Do not replace real enrollment data with the
   local test fixture.
 - db_connect.php defaults to the account-specific f26_nguyan06 database.
   Copy .htaccess.example to .htaccess on the server and replace the password

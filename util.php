@@ -10,6 +10,14 @@ function h($text)
     return htmlspecialchars((string) $text, ENT_QUOTES, 'UTF-8');
 }
 
+function databaseUnavailableMessage()
+{
+    if (($GLOBALS['dbError'] ?? '') === 'password_missing') {
+        return 'The server did not pass the database password to PHP. Check the .htaccess configuration.';
+    }
+    return 'The database connection failed. Check the database settings and PHP error log.';
+}
+
 function checkForm()
 {
     if (!hash_equals($_SESSION['token'], $_POST['token'] ?? '')) {
@@ -38,13 +46,14 @@ function showSiteHeader($student, $page = 'home')
             <?php } ?>
             <A href="?op=courses"<?php if ($page === 'courses') print ' aria-current="page"'; ?>>Courses</A>
             <?php if ($student) { ?>
-                <A href="?op=student"<?php if ($page === 'student') print ' aria-current="page"'; ?>>Student dashboard</A>
+                <A href="?op=student"<?php if ($page === 'student') print ' aria-current="page"'; ?>>My dashboard</A>
                 <?php showLogoutForm(); ?>
-            <?php } elseif ($page !== 'sign-in') { ?>
-                <A href="?op=student">Sign in</A>
-                <?php if ($page === 'home') { ?>
-                    <BUTTON type="button" disabled title="Sign-up is coming soon"
-                        aria-label="Sign up (coming soon)">Sign up</BUTTON>
+            <?php } else { ?>
+                <?php if ($page !== 'sign-in') { ?>
+                    <A href="?op=student"<?php if ($page === 'student') print ' aria-current="page"'; ?>>Sign in</A>
+                <?php } ?>
+                <?php if ($page !== 'sign-up') { ?>
+                    <A href="?op=sign-up">Sign up</A>
                 <?php } ?>
             <?php } ?>
         </NAV>
@@ -170,7 +179,12 @@ function showCoursesPage($db, $student, $search)
             </DIV>
         </FORM>
         <?php if ($loadFailed) { ?>
-            <P class="notice notice-error" role="alert">The catalog is temporarily unavailable. Check the database setup and try again.</P>
+            <?php
+            $catalogMessage = $db
+                ? 'The catalog is temporarily unavailable. Check the database setup and try again.'
+                : databaseUnavailableMessage();
+            ?>
+            <P class="notice notice-error" role="alert"><?php print h($catalogMessage); ?></P>
         <?php } else { ?>
             <SECTION aria-labelledby="course-results-title">
                 <HEADER class="page-intro"><H2 id="course-results-title">Courses</H2></HEADER>
@@ -315,7 +329,7 @@ function getStudent($db, $uid)
 {
     if (!$db || !$uid)
         return false;
-    $sql = $db->prepare("SELECT user_id, first_name FROM users WHERE user_id=? AND role='student' AND is_active=1");
+    $sql = $db->prepare("SELECT user_id, first_name FROM users WHERE user_id=? AND is_active=1");
     $sql->execute([$uid]);
     return $sql->fetch();
 }
@@ -338,6 +352,39 @@ function showSignInPage($message)
                 <INPUT id="password" type="password" name="password" autocomplete="current-password" required>
                 <BUTTON type="submit">Sign in</BUTTON>
             </FORM>
+            <P>New here? <A href="?op=sign-up">Create an account</A>.</P>
+        </SECTION>
+    </MAIN>
+    <?php
+}
+
+function showSignUpPage($message)
+{
+    showSiteHeader(null, 'sign-up');
+    ?>
+    <MAIN class="landing-hero sign-in-main">
+        <SECTION class="sign-in-panel" aria-labelledby="sign-up-title">
+            <H1 id="sign-up-title">Create an account</H1>
+            <?php if ($message !== '') { ?>
+                <P class="sign-in-error" role="alert"><?php print h($message); ?></P>
+            <?php } ?>
+            <FORM method="POST" action="?op=sign-up">
+                <INPUT type="hidden" name="token" value="<?php print h($_SESSION['token']); ?>">
+                <LABEL for="first_name">First name</LABEL>
+                <INPUT id="first_name" type="text" name="first_name" autocomplete="given-name"
+                    maxlength="50" required>
+                <LABEL for="last_name">Last name</LABEL>
+                <INPUT id="last_name" type="text" name="last_name" autocomplete="family-name"
+                    maxlength="50" required>
+                <LABEL for="email">Email</LABEL>
+                <INPUT id="email" type="email" name="email" autocomplete="email"
+                    maxlength="120" required>
+                <LABEL for="password">Password (at least 8 characters)</LABEL>
+                <INPUT id="password" type="password" name="password" autocomplete="new-password"
+                    minlength="8" maxlength="72" required>
+                <BUTTON type="submit">Create account</BUTTON>
+            </FORM>
+            <P>Already have an account? <A href="?op=student">Sign in</A>.</P>
         </SECTION>
     </MAIN>
     <?php
@@ -345,17 +392,69 @@ function showSignInPage($message)
 
 function loginStudent($db, $input)
 {
-    if (!$db)
-        return 'Student sign-in is temporarily unavailable.';
-    $sql = $db->prepare("SELECT user_id, password_hash FROM users WHERE email=? AND role='student' AND is_active=1");
-    $sql->execute([trim($input['email'] ?? '')]);
-    $student = $sql->fetch();
-    if (!$student || !password_verify($input['password'] ?? '', $student['password_hash'])) {
+    if (!$db) {
+        return databaseUnavailableMessage();
+    }
+    $email = $input['email'] ?? '';
+    $password = $input['password'] ?? '';
+    if (!is_string($email) || !is_string($password)) {
+        return 'Email or password is incorrect.';
+    }
+    $sql = $db->prepare('SELECT user_id, password_hash FROM users WHERE email=? AND is_active=1');
+    $sql->execute([strtolower(trim($email))]);
+    $account = $sql->fetch();
+    if (!$account || !password_verify($password, $account['password_hash'])) {
         return 'Email or password is incorrect.';
     }
     session_regenerate_id(true);
-    $_SESSION['uid'] = $student['user_id'];
+    $_SESSION['uid'] = $account['user_id'];
     return 'Signed in successfully.';
+}
+
+function createAccount($db, $input)
+{
+    if (!$db) {
+        return ['success' => false, 'message' => databaseUnavailableMessage()];
+    }
+
+    $firstName = $input['first_name'] ?? null;
+    $lastName = $input['last_name'] ?? null;
+    $email = $input['email'] ?? null;
+    $password = $input['password'] ?? null;
+    if (!is_string($firstName) || !is_string($lastName)
+        || !is_string($email) || !is_string($password)) {
+        return ['success' => false, 'message' => 'Enter your name, a valid email, and a password.'];
+    }
+
+    $firstName = trim($firstName);
+    $lastName = trim($lastName);
+    $email = strtolower(trim($email));
+    if ($firstName === '' || strlen($firstName) > 50
+        || $lastName === '' || strlen($lastName) > 50
+        || strlen($email) > 120 || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        return ['success' => false, 'message' => 'Enter your name and a valid email address.'];
+    }
+    $passwordLength = preg_match_all('/./us', $password, $matches);
+    if ($passwordLength === false || $passwordLength < 8 || strlen($password) > 72) {
+        return ['success' => false, 'message' => 'Choose a password of at least 8 characters and no more than 72 bytes.'];
+    }
+
+    $passwordHash = password_hash($password, PASSWORD_DEFAULT);
+    try {
+        $sql = $db->prepare("INSERT INTO users
+                                (first_name, last_name, email, password_hash, role, is_active)
+                             VALUES (?, ?, ?, ?, 'student', 1)");
+        $sql->execute([$firstName, $lastName, $email, $passwordHash]);
+        session_regenerate_id(true);
+        $_SESSION['uid'] = $db->lastInsertId();
+        return ['success' => true, 'message' => 'Account created. You are signed in.'];
+    } catch (PDOException $e) {
+        if ($e->getCode() === '23000') {
+            return ['success' => false, 'message' => 'An account with that email already exists.'];
+        }
+        error_log($e->getMessage());
+        return ['success' => false, 'message' => 'The account could not be created. Please try again.'];
+    }
 }
 
 function showLogoutForm()
@@ -380,15 +479,16 @@ function showStudentDashboard($db, $student, $message)
         $professors = getProfessorDirectory($db);
         if ($tab === '') {
             $sql = $db->prepare("SELECT s.section_id, s.professor_id, c.course_code,
-                                        s.section_number, t.term_name
-                                FROM enrollments n JOIN sections s ON n.section_id=s.section_id
-                                JOIN courses c ON s.course_id=c.course_id JOIN terms t ON s.term_id=t.term_id
-                                LEFT JOIN student_evaluations e
-                                    ON e.student_id=n.student_id AND e.section_id=n.section_id
-                                WHERE n.student_id=? AND n.status='completed'
-                                  AND n.completed_at<=CURRENT_DATE AND t.end_date<=CURRENT_DATE
-                                  AND e.evaluation_id IS NULL
-                                ORDER BY c.course_code");
+                                        c.course_name, s.section_number, t.term_name
+                                 FROM sections s
+                                 JOIN courses c ON c.course_id=s.course_id
+                                 JOIN terms t ON t.term_id=s.term_id
+                                 WHERE t.end_date<=CURRENT_DATE
+                                   AND NOT EXISTS (
+                                       SELECT 1 FROM student_evaluations e
+                                       WHERE e.student_id=? AND e.section_id=s.section_id
+                                   )
+                                 ORDER BY t.end_date DESC, c.course_code, s.section_number");
             $sql->execute([$student['user_id']]);
             $classes = $sql->fetchAll();
         }
@@ -456,16 +556,17 @@ function showStudentPage($name, $classes, $tab, $message, $readOnly = false, $db
     $history = in_array($tab, ['history', 'edit', 'delete'], true);
     ?>
     <HEADER class="page-intro">
-        <H1>Student dashboard</H1>
+        <H1>My dashboard</H1>
         <P>Welcome, <?php print h($name); ?>.</P>
     </HEADER>
-    <NAV class="page-tabs" aria-label="Student dashboard">
+    <NAV class="page-tabs" aria-label="My dashboard">
         <A href="<?php print h($url); ?>"<?php if (!$history) print ' aria-current="page"'; ?>>Post evaluation</A>
         <A href="<?php print h($url . '&tab=history'); ?>"<?php if ($history) print ' aria-current="page"'; ?>>Evaluation history</A>
     </NAV>
     <?php if ($message !== '') {
         $success = in_array($message, [
             'Signed in successfully.',
+            'Account created. You are signed in.',
             'Your ratings and comment were posted successfully.',
             'Your evaluation was updated successfully.',
             'Your evaluation was deleted successfully.'
@@ -483,18 +584,19 @@ function showStudentPage($name, $classes, $tab, $message, $readOnly = false, $db
             <?php if ($loadFailed) { ?>
                 <P>Completed class information is temporarily unavailable.</P>
             <?php } elseif (!$classes) { ?>
-                <P>You have no completed classes waiting for an evaluation.</P>
+                <P>There are no completed course sections available to review.</P>
             <?php } else { ?>
                 <FORM method="POST"<?php if (!$readOnly) print ' action="?op=post"'; ?>>
                     <?php if (!$readOnly) { ?>
                         <INPUT type="hidden" name="token" value="<?php print h($_SESSION['token']); ?>">
                     <?php } ?>
-                    <LABEL for="section_id">Completed class</LABEL>
+                    <LABEL for="section_id">Course</LABEL>
                     <SELECT id="section_id" name="section_id" required>
-                        <OPTION value="">Choose a class</OPTION>
+                        <OPTION value="">Choose a completed course</OPTION>
                         <?php foreach ($classes as $class) { ?>
                             <OPTION value="<?php print (int) $class['section_id']; ?>">
-                                <?php print h($class['course_code'] . ' · Section ' . $class['section_number'] . ' · ' . $class['term_name']); ?>
+                                <?php print h($class['course_code'] . ' · ' . $class['course_name']
+                                    . ' · Section ' . $class['section_number'] . ' · ' . $class['term_name']); ?>
                             </OPTION>
                         <?php } ?>
                     </SELECT>
@@ -508,6 +610,7 @@ function showStudentPage($name, $classes, $tab, $message, $readOnly = false, $db
                         <?php } ?>
                     </SELECT>
                     <P class="muted">Choose the professor who taught your selected section. Assignments vary by term.</P>
+                    <P class="muted">Enrollment is not verified in this MVP; only review courses you completed.</P>
                     <P class="muted">For workload, 1 is light and 5 is heavy.</P>
                     <P class="muted">Your comment is shown without your name. Avoid including identifying information.</P>
                     <?php showEvaluationFields(studentRatingLabels()); ?>
@@ -665,7 +768,7 @@ function showEvaluationHistory($db, $uid, $tab, $readOnly, $loadFailed = false, 
     ?>
     <SECTION class="panel">
         <H2>Evaluation history preview</H2>
-        <P>Sign in with a database-backed student account to see evaluations you have submitted.</P>
+        <P>Sign in with your account to see evaluations you have submitted.</P>
     </SECTION>
     <?php
 }
@@ -765,7 +868,7 @@ function showModeration()
 function updateStudentEvaluation($db, $uid, $input)
 {
     if (!$db || !$uid) {
-        return 'Please sign in as a student before editing an evaluation.';
+        return 'Please sign in before editing an evaluation.';
     }
     $rawId = $input['evaluation_id'] ?? '';
     $evaluationId = is_scalar($rawId) ? filter_var($rawId, FILTER_VALIDATE_INT) : false;
@@ -836,7 +939,7 @@ function updateStudentEvaluation($db, $uid, $input)
 function deleteStudentEvaluation($db, $uid, $input)
 {
     if (!$db || !$uid) {
-        return 'Please sign in as a student before deleting an evaluation.';
+        return 'Please sign in before deleting an evaluation.';
     }
     $rawId = $input['evaluation_id'] ?? '';
     $evaluationId = is_scalar($rawId) ? filter_var($rawId, FILTER_VALIDATE_INT) : false;
@@ -881,7 +984,7 @@ function evaluationCommentLength($comment)
 function postEvaluation($db, $uid, $input)
 {
     if (!$db || !$uid) {
-        return 'Please sign in as a student before posting.';
+        return 'Please sign in before posting an evaluation.';
     }
     $rawSection = $input['section_id'] ?? '';
     $section = is_scalar($rawSection) ? filter_var($rawSection, FILTER_VALIDATE_INT) : false;
@@ -889,10 +992,10 @@ function postEvaluation($db, $uid, $input)
     $professor = is_scalar($rawProfessor) ? filter_var($rawProfessor, FILTER_VALIDATE_INT) : false;
     $ratings = evaluationRatings($input);
     if (!$section || $section < 1) {
-        return 'Choose a completed class.';
+        return 'Choose a completed course section.';
     }
     if (!$professor || $professor < 1) {
-        return 'Choose the professor who taught your section.';
+        return 'Choose a professor.';
     }
     if ($ratings === false) {
         return 'Ratings must be whole numbers from 1 to 5.';
@@ -908,18 +1011,17 @@ function postEvaluation($db, $uid, $input)
     }
 
     try {
-        $sql = $db->prepare("SELECT n.section_id, s.professor_id FROM enrollments n
-                            JOIN sections s ON n.section_id=s.section_id
-                            JOIN terms t ON s.term_id=t.term_id
-                            LEFT JOIN student_evaluations e
-                                ON e.student_id=n.student_id AND e.section_id=n.section_id
-                            WHERE n.student_id=? AND n.section_id=? AND n.status='completed'
-                              AND n.completed_at<=CURRENT_DATE AND t.end_date<=CURRENT_DATE
-                              AND e.evaluation_id IS NULL");
-        $sql->execute([$uid, $section]);
+        $sql = $db->prepare("SELECT s.section_id, s.professor_id FROM sections s
+                             JOIN terms t ON t.term_id=s.term_id
+                             WHERE s.section_id=? AND t.end_date<=CURRENT_DATE
+                               AND NOT EXISTS (
+                                   SELECT 1 FROM student_evaluations e
+                                   WHERE e.student_id=? AND e.section_id=s.section_id
+                               )");
+        $sql->execute([$section, $uid]);
         $completedSection = $sql->fetch();
         if (!$completedSection) {
-            return 'You can only evaluate a completed class that you have not already reviewed.';
+            return 'Choose a completed course section you have not already reviewed.';
         }
         if ($completedSection['professor_id'] !== null
             && (int) $completedSection['professor_id'] !== $professor) {

@@ -17,9 +17,17 @@ $student = getStudent($db, $_SESSION['uid'] ?? 0);
 // Handle submitted forms before displaying the page.
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     checkForm();
+    $destination = 'student';
     switch ($op) {
         case 'login':
             $_SESSION['message'] = loginStudent($db, $_POST);
+            break;
+        case 'sign-up':
+            $result = createAccount($db, $_POST);
+            $_SESSION['message'] = $result['message'];
+            if (!$result['success']) {
+                $destination = 'sign-up';
+            }
             break;
         case 'post':
             $_SESSION['message'] = postEvaluation($db, $student['user_id'] ?? 0, $_POST);
@@ -32,9 +40,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             break;
         case 'logout':
             unset($_SESSION['uid']);
+            $destination = 'home';
             break;
     }
-    $destination = $op === 'logout' ? 'home' : 'student';
     if (in_array($op, ['edit', 'delete'], true)) {
         $destination .= '&tab=history';
     }
@@ -66,6 +74,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             } else {
                 showSignInPage($message);
             }
+            break;
+        case 'sign-up':
+            $message = $_SESSION['message'] ?? '';
+            unset($_SESSION['message']);
+            showSignUpPage($message);
             break;
         case 'courses':
             showCoursesPage($db, $student, $_GET['q'] ?? '');
