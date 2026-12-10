@@ -116,9 +116,8 @@ function showCoursesPage($db, $student, $search)
                                         ROUND(AVG(e.workload_rating), 1) AS workload,
                                         ROUND(AVG(e.grading_fairness), 1) AS fairness
                                  FROM courses c
-                                 LEFT JOIN sections s ON s.course_id=c.course_id
                                  LEFT JOIN student_evaluations e
-                                    ON e.section_id=s.section_id AND e.is_hidden=0
+                                    ON e.course_id=c.course_id AND e.is_hidden=0
                                  WHERE (:search='' OR REPLACE(c.course_code, ' ', '') LIKE :search_code
                                         OR c.course_name LIKE :search_title
                                         OR c.department LIKE :search_department)
@@ -196,11 +195,7 @@ function showCoursesPage($db, $student, $search)
                                 <H2><?php print h($course['title']); ?></H2>
                                 <P><?php print h($course['description']); ?></P>
                                 <?php showReviewAverage($course); ?>
-                                <DETAILS class="review-details">
-                                    <SUMMARY>Ratings and student comments</SUMMARY>
-                                    <?php showRatingBreakdown($course); ?>
-                                    <?php showAnonymousComments($db, 'course', $course['course_id']); ?>
-                                </DETAILS>
+                                <?php showReviewDialog($db, 'course', $course['course_id'], $course); ?>
                             </ARTICLE>
                         <?php } ?>
                     </DIV>
@@ -220,11 +215,7 @@ function showCoursesPage($db, $student, $search)
                                     <P><?php print h($professor['academic_focus']); ?></P>
                                 <?php } ?>
                                 <?php showReviewAverage($professor); ?>
-                                <DETAILS class="review-details">
-                                    <SUMMARY>Ratings and student comments</SUMMARY>
-                                    <?php showRatingBreakdown($professor); ?>
-                                    <?php showAnonymousComments($db, 'professor', $professor['professor_id']); ?>
-                                </DETAILS>
+                                <?php showReviewDialog($db, 'professor', $professor['professor_id'], $professor); ?>
                             </ARTICLE>
                         <?php } ?>
                     </DIV>
@@ -288,20 +279,44 @@ function showRatingBreakdown($review)
     <?php
 }
 
+function showReviewDialog($db, $type, $id, $review)
+{
+    $dialogId = $type . '-reviews-' . (int) $id;
+    $heading = $type === 'professor'
+        ? $review['full_name']
+        : $review['code'] . ' · ' . $review['title'];
+    ?>
+    <BUTTON class="review-dialog-trigger" type="button" data-review-dialog="<?php print h($dialogId); ?>">
+        Ratings and student comments
+    </BUTTON>
+    <DIALOG class="review-dialog" id="<?php print h($dialogId); ?>"
+        aria-labelledby="<?php print h($dialogId . '-title'); ?>">
+        <HEADER class="review-dialog-header">
+            <H2 id="<?php print h($dialogId . '-title'); ?>">
+                Ratings for <?php print h($heading); ?>
+            </H2>
+            <FORM method="dialog">
+                <BUTTON class="review-dialog-close" type="submit">Close</BUTTON>
+            </FORM>
+        </HEADER>
+        <?php showRatingBreakdown($review); ?>
+        <?php showAnonymousComments($db, $type, $id); ?>
+    </DIALOG>
+    <?php
+}
+
 function showAnonymousComments($db, $type, $id)
 {
     if ($type === 'professor') {
         $sql = $db->prepare('SELECT c.course_code, e.comment
                              FROM student_evaluations e
-                             JOIN sections s ON s.section_id=e.section_id
-                             JOIN courses c ON c.course_id=s.course_id
+                             JOIN courses c ON c.course_id=e.course_id
                              WHERE e.professor_id=? AND e.is_hidden=0
                              ORDER BY e.created_at DESC LIMIT 20');
     } else {
         $sql = $db->prepare('SELECT e.comment
                              FROM student_evaluations e
-                             JOIN sections s ON s.section_id=e.section_id
-                             WHERE s.course_id=? AND e.is_hidden=0
+                             WHERE e.course_id=? AND e.is_hidden=0
                              ORDER BY e.created_at DESC LIMIT 20');
     }
     $sql->execute([$id]);
@@ -472,25 +487,21 @@ function showStudentDashboard($db, $student, $message)
     $rawTab = $_GET['tab'] ?? '';
     $tab = is_string($rawTab) && in_array($rawTab, ['history', 'edit', 'delete'], true)
         ? $rawTab : '';
-    $classes = [];
+    $courses = [];
     $professors = [];
     $loadFailed = false;
     try {
         $professors = getProfessorDirectory($db);
         if ($tab === '') {
-            $sql = $db->prepare("SELECT s.section_id, s.professor_id, c.course_code,
-                                        c.course_name, s.section_number, t.term_name
-                                 FROM sections s
-                                 JOIN courses c ON c.course_id=s.course_id
-                                 JOIN terms t ON t.term_id=s.term_id
-                                 WHERE t.end_date<=CURRENT_DATE
-                                   AND NOT EXISTS (
-                                       SELECT 1 FROM student_evaluations e
-                                       WHERE e.student_id=? AND e.section_id=s.section_id
-                                   )
-                                 ORDER BY t.end_date DESC, c.course_code, s.section_number");
+            $sql = $db->prepare("SELECT c.course_id, c.course_code, c.course_name
+                                 FROM courses c
+                                 WHERE NOT EXISTS (
+                                     SELECT 1 FROM student_evaluations e
+                                     WHERE e.student_id=? AND e.course_id=c.course_id
+                                 )
+                                 ORDER BY c.course_code");
             $sql->execute([$student['user_id']]);
-            $classes = $sql->fetchAll();
+            $courses = $sql->fetchAll();
         }
     } catch (PDOException $e) {
         error_log($e->getMessage());
@@ -500,7 +511,7 @@ function showStudentDashboard($db, $student, $message)
     showSiteHeader($student, 'student');
     ?>
     <MAIN class="workspace evaluation-workspace">
-        <?php showStudentPage($student['first_name'], $classes, $tab, $message, false, $db, $student['user_id'], $loadFailed, $professors); ?>
+        <?php showStudentPage($student['first_name'], $courses, $tab, $message, false, $db, $student['user_id'], $loadFailed, $professors); ?>
     </MAIN>
     <?php
 }
@@ -550,7 +561,7 @@ function showEvaluationFields($labels, $values = [], $comment = '')
     <?php
 }
 
-function showStudentPage($name, $classes, $tab, $message, $readOnly = false, $db = null, $uid = 0, $loadFailed = false, $professors = [])
+function showStudentPage($name, $courses, $tab, $message, $readOnly = false, $db = null, $uid = 0, $loadFailed = false, $professors = [])
 {
     $url = $readOnly ? '?op=student&view=dashboard' : '?op=student';
     $history = in_array($tab, ['history', 'edit', 'delete'], true);
@@ -582,37 +593,32 @@ function showStudentPage($name, $classes, $tab, $message, $readOnly = false, $db
         <SECTION class="panel">
             <H2>Post ratings and a comment</H2>
             <?php if ($loadFailed) { ?>
-                <P>Completed class information is temporarily unavailable.</P>
-            <?php } elseif (!$classes) { ?>
-                <P>There are no completed course sections available to review.</P>
+                <P>Course information is temporarily unavailable.</P>
+            <?php } elseif (!$courses) { ?>
+                <P>There are no courses available to review.</P>
             <?php } else { ?>
                 <FORM method="POST"<?php if (!$readOnly) print ' action="?op=post"'; ?>>
                     <?php if (!$readOnly) { ?>
                         <INPUT type="hidden" name="token" value="<?php print h($_SESSION['token']); ?>">
                     <?php } ?>
-                    <LABEL for="section_id">Course</LABEL>
-                    <SELECT id="section_id" name="section_id" required>
-                        <OPTION value="">Choose a completed course</OPTION>
-                        <?php foreach ($classes as $class) { ?>
-                            <OPTION value="<?php print (int) $class['section_id']; ?>">
-                                <?php print h($class['course_code'] . ' · ' . $class['course_name']
-                                    . ' · Section ' . $class['section_number'] . ' · ' . $class['term_name']); ?>
+                    <LABEL for="course_id">Course</LABEL>
+                    <SELECT id="course_id" name="course_id" required>
+                        <OPTION value="">Choose a course</OPTION>
+                        <?php foreach ($courses as $course) { ?>
+                            <OPTION value="<?php print (int) $course['course_id']; ?>">
+                                <?php print h($course['course_code'] . ' · ' . $course['course_name']); ?>
                             </OPTION>
                         <?php } ?>
                     </SELECT>
-                    <LABEL for="professor_id">Professor for this section</LABEL>
+                    <LABEL for="professor_id">Professor</LABEL>
                     <SELECT id="professor_id" name="professor_id" required>
-                        <OPTION value="">Choose the professor you had</OPTION>
+                        <OPTION value="">Choose a professor</OPTION>
                         <?php foreach ($professors as $professor) { ?>
                             <OPTION value="<?php print (int) $professor['professor_id']; ?>">
                                 <?php print h($professor['full_name']); ?>
                             </OPTION>
                         <?php } ?>
                     </SELECT>
-                    <P class="muted">Choose the professor who taught your selected section. Assignments vary by term.</P>
-                    <P class="muted">Enrollment is not verified in this MVP; only review courses you completed.</P>
-                    <P class="muted">For workload, 1 is light and 5 is heavy.</P>
-                    <P class="muted">Your comment is shown without your name. Avoid including identifying information.</P>
                     <?php showEvaluationFields(studentRatingLabels()); ?>
                     <DIV class="form-actions">
                         <BUTTON type="submit"<?php if ($readOnly) print ' disabled'; ?>>Post evaluation</BUTTON>
@@ -635,15 +641,15 @@ function showEvaluationHistory($db, $uid, $tab, $readOnly, $loadFailed = false, 
             return;
         }
         try {
-            $sql = $db->prepare("SELECT e.evaluation_id, e.professor_id,
+            $sql = $db->prepare("SELECT e.evaluation_id, e.course_id, e.section_id, e.professor_id,
                                         e.teaching_clarity, e.workload_rating,
                                         e.grading_fairness, e.overall_rating, e.comment,
                                         e.created_at, c.course_code, c.course_name,
                                         s.section_number, t.term_name, p.full_name AS professor_name
                                  FROM student_evaluations e
-                                 JOIN sections s ON s.section_id=e.section_id
-                                 JOIN courses c ON c.course_id=s.course_id
-                                 JOIN terms t ON t.term_id=s.term_id
+                                 JOIN courses c ON c.course_id=e.course_id
+                                 LEFT JOIN sections s ON s.section_id=e.section_id
+                                 LEFT JOIN terms t ON t.term_id=s.term_id
                                  LEFT JOIN professors p ON p.professor_id=e.professor_id
                                  WHERE e.student_id=?
                                  ORDER BY e.created_at DESC, e.evaluation_id DESC");
@@ -679,14 +685,13 @@ function showEvaluationHistory($db, $uid, $tab, $readOnly, $loadFailed = false, 
             ?>
             <SECTION class="panel">
                 <H2>Edit evaluation</H2>
-                <P class="muted"><?php print h($selected['course_code'] . ' · ' . $selected['course_name']); ?>
-                    · Section <?php print h($selected['section_number'] . ' · ' . $selected['term_name']); ?></P>
+                <P class="muted"><?php print h($selected['course_code'] . ' · ' . $selected['course_name']); ?></P>
                 <FORM method="POST" action="?op=edit">
                     <INPUT type="hidden" name="token" value="<?php print h($_SESSION['token']); ?>">
                     <INPUT type="hidden" name="evaluation_id" value="<?php print (int) $selected['evaluation_id']; ?>">
-                    <LABEL for="professor_id">Professor for this section</LABEL>
+                    <LABEL for="professor_id">Professor</LABEL>
                     <SELECT id="professor_id" name="professor_id" required>
-                        <OPTION value="">Choose the professor you had</OPTION>
+                        <OPTION value="">Choose a professor</OPTION>
                         <?php foreach ($professors as $professor) { ?>
                             <OPTION value="<?php print (int) $professor['professor_id']; ?>"
                                 <?php if ((int) $selected['professor_id'] === (int) $professor['professor_id']) print 'selected'; ?>>
@@ -733,12 +738,20 @@ function showEvaluationHistory($db, $uid, $tab, $readOnly, $loadFailed = false, 
                     <?php foreach ($evaluations as $evaluation) { ?>
                         <ARTICLE class="evaluation-entry">
                             <H3><?php print h($evaluation['course_code'] . ' · ' . $evaluation['course_name']); ?></H3>
-                            <P class="muted">Section <?php print h($evaluation['section_number']); ?>
-                                · <?php print h($evaluation['term_name']); ?>
-                                <?php if ($evaluation['professor_name']) { ?>
-                                    · Professor: <?php print h($evaluation['professor_name']); ?>
+                            <P class="muted">
+                                <?php if ($evaluation['section_number'] !== null) { ?>
+                                    Section <?php print h($evaluation['section_number']); ?>
+                                    <?php if ($evaluation['term_name'] !== null) { ?>
+                                        · <?php print h($evaluation['term_name']); ?>
+                                    <?php } ?>
                                 <?php } ?>
-                                · Posted <?php print h(date('M j, Y', strtotime($evaluation['created_at']))); ?></P>
+                                <?php if ($evaluation['professor_name']) { ?>
+                                    <?php if ($evaluation['section_number'] !== null) { ?> · <?php } ?>
+                                    Professor: <?php print h($evaluation['professor_name']); ?>
+                                <?php } ?>
+                                <?php if ($evaluation['section_number'] !== null || $evaluation['professor_name']) { ?> · <?php } ?>
+                                Posted <?php print h(date('M j, Y', strtotime($evaluation['created_at']))); ?>
+                            </P>
                             <DL class="rating-summary">
                                 <?php foreach (studentRatingLabels() as $field => $label) {
                                     $score = (int) $evaluation[$field];
@@ -879,7 +892,7 @@ function updateStudentEvaluation($db, $uid, $input)
     $rawProfessor = $input['professor_id'] ?? '';
     $professor = is_scalar($rawProfessor) ? filter_var($rawProfessor, FILTER_VALIDATE_INT) : false;
     if (!$professor || $professor < 1) {
-        return 'Choose the professor who taught your section.';
+        return 'Choose a professor.';
     }
     $ratings = evaluationRatings($input);
     if ($ratings === false) {
@@ -896,18 +909,12 @@ function updateStudentEvaluation($db, $uid, $input)
     }
 
     try {
-        $sql = $db->prepare('SELECT s.professor_id
-                             FROM student_evaluations e
-                             JOIN sections s ON s.section_id=e.section_id
-                             WHERE e.evaluation_id=? AND e.student_id=?');
+        $sql = $db->prepare('SELECT evaluation_id FROM student_evaluations
+                             WHERE evaluation_id=? AND student_id=?');
         $sql->execute([$evaluationId, $uid]);
         $ownedEvaluation = $sql->fetch();
         if (!$ownedEvaluation) {
             return 'That evaluation could not be found.';
-        }
-        if ($ownedEvaluation['professor_id'] !== null
-            && (int) $ownedEvaluation['professor_id'] !== $professor) {
-            return 'Choose the professor assigned to that section.';
         }
 
         $sql = $db->prepare('SELECT professor_id FROM professors WHERE professor_id=?');
@@ -986,13 +993,13 @@ function postEvaluation($db, $uid, $input)
     if (!$db || !$uid) {
         return 'Please sign in before posting an evaluation.';
     }
-    $rawSection = $input['section_id'] ?? '';
-    $section = is_scalar($rawSection) ? filter_var($rawSection, FILTER_VALIDATE_INT) : false;
+    $rawCourse = $input['course_id'] ?? '';
+    $course = is_scalar($rawCourse) ? filter_var($rawCourse, FILTER_VALIDATE_INT) : false;
     $rawProfessor = $input['professor_id'] ?? '';
     $professor = is_scalar($rawProfessor) ? filter_var($rawProfessor, FILTER_VALIDATE_INT) : false;
     $ratings = evaluationRatings($input);
-    if (!$section || $section < 1) {
-        return 'Choose a completed course section.';
+    if (!$course || $course < 1) {
+        return 'Choose a course.';
     }
     if (!$professor || $professor < 1) {
         return 'Choose a professor.';
@@ -1011,21 +1018,15 @@ function postEvaluation($db, $uid, $input)
     }
 
     try {
-        $sql = $db->prepare("SELECT s.section_id, s.professor_id FROM sections s
-                             JOIN terms t ON t.term_id=s.term_id
-                             WHERE s.section_id=? AND t.end_date<=CURRENT_DATE
+        $sql = $db->prepare("SELECT c.course_id FROM courses c
+                             WHERE c.course_id=?
                                AND NOT EXISTS (
                                    SELECT 1 FROM student_evaluations e
-                                   WHERE e.student_id=? AND e.section_id=s.section_id
+                                   WHERE e.student_id=? AND e.course_id=c.course_id
                                )");
-        $sql->execute([$section, $uid]);
-        $completedSection = $sql->fetch();
-        if (!$completedSection) {
-            return 'Choose a completed course section you have not already reviewed.';
-        }
-        if ($completedSection['professor_id'] !== null
-            && (int) $completedSection['professor_id'] !== $professor) {
-            return 'Choose the professor assigned to that section.';
+        $sql->execute([$course, $uid]);
+        if (!$sql->fetch()) {
+            return 'Choose a course you have not already reviewed.';
         }
 
         $sql = $db->prepare('SELECT professor_id FROM professors WHERE professor_id=?');
@@ -1035,10 +1036,10 @@ function postEvaluation($db, $uid, $input)
         }
 
         $sql = $db->prepare('INSERT INTO student_evaluations
-                            (student_id, section_id, professor_id, teaching_clarity,
+                            (student_id, course_id, section_id, professor_id, teaching_clarity,
                              workload_rating, grading_fairness, overall_rating, comment)
-                            VALUES (?, ?, ?, ?, ?, ?, ?, ?)');
-        $sql->execute(array_merge([$uid, $section, $professor], $ratings, [$comment]));
+                            VALUES (?, ?, NULL, ?, ?, ?, ?, ?, ?)');
+        $sql->execute(array_merge([$uid, $course, $professor], $ratings, [$comment]));
         return 'Your ratings and comment were posted successfully.';
     } catch (PDOException $e) {
         error_log($e->getMessage());

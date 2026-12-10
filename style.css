@@ -420,10 +420,27 @@ button:disabled { background: #e7e9f6; color: #515a7d; cursor: not-allowed; }
 .course-rating strong { margin-right: 5px; color: #4a56af; }
 .course-rating span { color: #535f78; font-size: .85rem; }
 .professor-results { margin-top: 34px; }
-.review-details { margin-top: 12px; border-top: 1px solid #e5e8f4; padding-top: 10px; }
-.review-details summary { color: #4a56af; font-weight: 600; cursor: pointer; }
-.review-details summary:focus-visible { outline: 2px solid #6672df; outline-offset: 3px; }
-.review-details .rating-summary { margin: 12px 0 18px; }
+.review-dialog-trigger { width: 100%; margin-top: 12px; }
+.review-dialog {
+    box-sizing: border-box;
+    width: min(720px, calc(100% - 32px));
+    max-width: 720px;
+    max-height: min(80vh, 760px);
+    overflow: auto;
+    padding: clamp(20px, 4vw, 36px);
+    border: 1px solid #dce0f0;
+    border-radius: 16px;
+    background: #fff;
+    color: #171b33;
+    box-shadow: 0 18px 56px rgba(5, 12, 30, .30);
+}
+.review-dialog::backdrop { background: rgba(11, 16, 31, .62); backdrop-filter: blur(2px); }
+.review-dialog-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
+.review-dialog-header h2 { margin: 0; font-size: clamp(1.2rem, 3vw, 1.5rem); line-height: 1.25; }
+.review-dialog-header form { flex: 0 0 auto; max-width: none; margin: 0; }
+.review-dialog-close { margin: 0; }
+.review-dialog .rating-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 28px; margin: 0 0 24px; }
+.review-dialog .rating-summary dd { display: flex; align-items: center; gap: 8px; white-space: nowrap; font-size: 1rem; }
 .anonymous-comments h3 { margin-top: 0; }
 .anonymous-comments blockquote { margin: 12px 0; padding: 10px 12px; border-left: 3px solid #aab1cf; background: #f8f9fd; }
 .anonymous-comments blockquote p { margin: 0; }
@@ -459,4 +476,5 @@ button:disabled { background: #e7e9f6; color: #515a7d; cursor: not-allowed; }
 
 @media (max-width: 560px) {
     .rating-summary { grid-template-columns: 1fr; }
+    .review-dialog .rating-summary { grid-template-columns: 1fr; }
 }

@@ -93,7 +93,8 @@ CREATE TABLE enrollments (
 CREATE TABLE student_evaluations (
     evaluation_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     student_id INT UNSIGNED NOT NULL,
-    section_id INT UNSIGNED NOT NULL,
+    course_id INT UNSIGNED NOT NULL,
+    section_id INT UNSIGNED NULL,
     professor_id INT UNSIGNED NULL,
     teaching_clarity TINYINT UNSIGNED NOT NULL,
     workload_rating TINYINT UNSIGNED NOT NULL,
@@ -104,8 +105,12 @@ CREATE TABLE student_evaluations (
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     is_hidden BOOLEAN NOT NULL DEFAULT FALSE,
     INDEX idx_student_evaluations_professor (professor_id),
+    INDEX idx_student_evaluations_course (course_id),
+    INDEX idx_student_evaluations_student_course (student_id, course_id),
     CONSTRAINT fk_student_evaluations_student
         FOREIGN KEY (student_id) REFERENCES users(user_id),
+    CONSTRAINT fk_student_evaluations_course
+        FOREIGN KEY (course_id) REFERENCES courses(course_id),
     CONSTRAINT fk_student_evaluations_section
         FOREIGN KEY (section_id) REFERENCES sections(section_id),
     CONSTRAINT fk_student_evaluations_professor
@@ -237,5 +242,5 @@ INSERT INTO enrollments
 VALUES
     (1, 1, 1, 'completed', '2025-12-12');
 
--- This one completed enrollment is a local posting-workflow fixture, not a
--- claim about an actual CS 111 offering, section, or instructor assignment.
+-- This completed section and enrollment are local fixtures, not a claim about
+-- an actual CS 111 offering or professor assignment.

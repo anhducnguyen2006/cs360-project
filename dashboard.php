@@ -95,6 +95,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             break;
     }
     ?>
+    <SCRIPT>
+        document.addEventListener('click', event => {
+            const target = event.target;
+            if (!(target instanceof Element)) {
+                return;
+            }
+            const trigger = target.closest('[data-review-dialog]');
+            if (trigger) {
+                const dialog = document.getElementById(trigger.getAttribute('data-review-dialog'));
+                if (dialog instanceof HTMLDialogElement) {
+                    dialog.showModal();
+                }
+                return;
+            }
+            if (target instanceof HTMLDialogElement && target.classList.contains('review-dialog')) {
+                target.close();
+            }
+        });
+    </SCRIPT>
 </BODY>
 
 </HTML>
