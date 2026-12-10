@@ -1,54 +1,82 @@
-Your name: Andy, Nhan, John
-Assignment #: CS360 Project 2
+ClassExp - CS360 Final Project (Project 3)
 
-What works:
-- ClassExp landing page, student sign-in/sign-out, and student dashboard.
-- Posting student ratings and a comment for a completed, unreviewed class.
-- Basic validation, prepared SQL queries, and one evaluation per student/section.
-- SQL backup with eight tables and 7-10 sample rows per table.
+Team
+----
+- Anh Duc Nguyen
+- Nhan X. Nguyen
+- John Shenasky
 
-What doesn't work:
-- Search, review history, editing/deletion, professor/admin functions, graphs,
-  and AI summaries are not implemented yet; they are future work.
+The application keeps the class-example structure: dashboard.php handles
+op-based routing, util.php contains page and database functions, and style.css
+contains the presentation.
 
-Comments:
-Landing page:
+Completely implemented
+----------------------
+- Landing page and database-backed course/professor search - Nhan X. Nguyen.
+- Course cards with expandable ratings and recent anonymous comments - Nhan
+  X. Nguyen and John Shenasky.
+- Professor directory cards with expandable ratings and recent anonymous
+  comments - Nhan X. Nguyen and John Shenasky.
+- Student sign-in/sign-out and student-submitted ratings for completed
+  sections - Anh Duc Nguyen.
+- Evaluation history, editing, and deletion, scoped to the signed-in student
+  - Anh Duc Nguyen.
+- Database schema and supplied course/professor directory records - John
+  Shenasky.
+
+Ratings and public comments come only from student-submitted evaluations. The
+test database contains no invented course or professor ratings. Professor
+assignments can vary by term: students select who taught their completed
+section; when a section has a recorded instructor, the server checks that
+selection against it.
+
+Partially implemented
+---------------------
+- Professor dashboard for evaluating students: placeholder only; no
+  authentication or database-backed workflow - planned for Nhan X. Nguyen.
+- Administrator course/section management and review moderation: not
+  connected to the database - planned for John Shenasky.
+- Staff accounts are not enabled for application sign-in.
+
+Planned but not implemented
+---------------------------
+- Production professor workflows for evaluating students.
+- Production administrator workflows for managing course offerings and
+  moderating reviews.
+- Graphs and AI-generated evaluation summaries.
+
+Database
+--------
+- db_backup_proj3.sql is a complete MySQL schema-and-data backup for a
+  disposable local/test database. It drops and recreates the project tables;
+  do not import it into a database containing data you need to keep.
+- Its one completed CS 111 enrollment is explicitly a local posting-workflow
+  fixture, not a claim about a real class offering or professor assignment.
+- To test the live site, export and back up the shared database first, then
+  apply an appropriate schema/data update so it includes the professors table,
+  student_evaluations.professor_id, the supplied course catalog, and real
+  section/enrollment records. Do not replace real enrollment data with the
+  local test fixture.
+- db_connect.php currently points at the team's shared course database.
+
+Main landing page
+-----------------
+Previously recorded deployment:
 https://cs.gettysburg.edu/~nguynh01/cs360/proj2/dashboard.php?op=home
-Main GitHub repository:
-https://github.com/anhducnguyen2006/cs360-project
-Instructor repository access: skimmn@gmail.com; owner must confirm access.
+This is the earlier proj2 deployment and does not include these local changes.
+The files must be uploaded to the final proj3 directory before testing this
+version online.
 
-The current design and project setup follow the class instructions and the
-professor's PHP example. All functions are in util.php, with simple CSS and
-switch-based page routing. Future design and functionality updates will be made
-in weeks 2 and 3.
+Local test accounts
+-------------------
+- Student: alex.chen@example.edu / ClassExp360!
+- The student account has one completed demo enrollment to exercise posting.
+- The SQL backup does not enable professor or administrator sign-in.
 
-Completed work and assignments (#4):
-- Andy: student dashboard and posting ratings/comments.
-- Nhan: landing page, simple CSS, and website deployment.
-- John: database schema, sample data, and connection setup.
-- All: integration testing and submission review.
-
-Second week of November (#4):
-- Andy: evaluation editing/deletion.
-- Nhan: refine page layout and add course browsing/search.
-- John: course rating displays, evaluation history, and database verification.
-- All: test the deployed workflow and address instructor feedback.
-
-Third week of November (#4):
-- Andy: complete student workflow testing and error handling.
-- Nhan: professor dashboard and professor evaluations of students.
-- John: administrator course/section management and moderation.
-- All: review remaining proposal features and prepare the final demonstration.
-
-Meeting preferences (#6), highest to lowest; all members can attend:
-1. Monday 5:45-6:15 PM.
-2. Wednesday 5:15-5:45 PM.
-3. Tuesday 5:30-6:00 PM.
-
-Whether your program compiles:
-All three PHP files pass php -l syntax checks.
-
-Whether your program runs to completion:
-Yes for the 18 local checks and live login/logout tests, without PHP
-exceptions or premature ending.
+Submission checklist
+--------------------
+- Include the PHP, CSS, image, and other application files in the submission
+  archive.
+- Export the database structure and required test data in MySQL SQL format.
+- Each PHP, HTML, CSS, and JavaScript file should identify its authors in a
+  comment at the top.

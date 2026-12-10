@@ -1,3 +1,4 @@
+/* Authors: Anh Duc Nguyen, Nhan X. Nguyen, and John Shenasky */
 body { margin: 0; background: #f5f6fc; color: #17203b; font: 16px Arial, sans-serif; }
 a { color: #4a56af; }
 form { max-width: 500px; }
@@ -405,6 +406,7 @@ button:disabled { background: #e7e9f6; color: #515a7d; cursor: not-allowed; }
 .rating-summary dt { font-size: .88rem; font-weight: 600; color: #535f78; }
 .rating-summary dd { margin: 0; color: #535f78; font-size: 1.15rem; line-height: 1; letter-spacing: .06em; white-space: nowrap; }
 .rating-summary .filled-stars { color: #9c5900; }
+.review-stars { display: inline-block; margin-right: 5px; color: #c2c7d7; white-space: nowrap; }
 
 .course-search { margin: 0 0 16px; }
 .course-search label { margin-top: 0; }
@@ -416,6 +418,21 @@ button:disabled { background: #e7e9f6; color: #515a7d; cursor: not-allowed; }
 .course-card p { margin: 0 0 12px; }
 .course-card .course-rating { margin-top: auto; padding-top: 10px; border-top: 1px solid #e5e8f4; font-size: .9rem; }
 .course-rating strong { margin-right: 5px; color: #4a56af; }
+.course-rating span { color: #535f78; font-size: .85rem; }
+.professor-results { margin-top: 34px; }
+.review-details { margin-top: 12px; border-top: 1px solid #e5e8f4; padding-top: 10px; }
+.review-details summary { color: #4a56af; font-weight: 600; cursor: pointer; }
+.review-details summary:focus-visible { outline: 2px solid #6672df; outline-offset: 3px; }
+.review-details .rating-summary { margin: 12px 0 18px; }
+.anonymous-comments h3 { margin-top: 0; }
+.anonymous-comments blockquote { margin: 12px 0; padding: 10px 12px; border-left: 3px solid #aab1cf; background: #f8f9fd; }
+.anonymous-comments blockquote p { margin: 0; }
+.anonymous-comments blockquote p + p { margin-top: 6px; }
+.evaluation-list { display: grid; gap: 18px; }
+.evaluation-entry + .evaluation-entry { padding-top: 18px; border-top: 1px solid #e5e8f4; }
+.evaluation-entry h3 { margin-top: 0; }
+.evaluation-entry .rating-summary { margin-top: 14px; }
+.danger-link { color: #822c46; }
 
 .management-layout { display: grid; grid-template-columns: 1.15fr 1fr; align-items: start; gap: 14px; }
 .table-scroll { overflow-x: auto; }

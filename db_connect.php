@@ -1,4 +1,5 @@
 <?php
+// Authors: Anh Duc Nguyen, Nhan X. Nguyen, and John Shenasky
 $server = 'cray.cs.gettysburg.edu';
 $dbase = 'f26_ajn';
 $user = 'nguynh01';

@@ -1,4 +1,5 @@
 <?php
+// Authors: Anh Duc Nguyen, Nhan X. Nguyen, and John Shenasky
 $op = $_GET['op'] ?? 'home';
 if ($op === 'professor-sign-in') {
     header('Location: dashboard.php?op=student');
@@ -23,11 +24,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         case 'post':
             $_SESSION['message'] = postEvaluation($db, $student['user_id'] ?? 0, $_POST);
             break;
+        case 'edit':
+            $_SESSION['message'] = updateStudentEvaluation($db, $student['user_id'] ?? 0, $_POST);
+            break;
+        case 'delete':
+            $_SESSION['message'] = deleteStudentEvaluation($db, $student['user_id'] ?? 0, $_POST);
+            break;
         case 'logout':
             unset($_SESSION['uid']);
             break;
     }
-    header('Location: dashboard.php?op=' . ($op === 'logout' ? 'home' : 'student'));
+    $destination = $op === 'logout' ? 'home' : 'student';
+    if (in_array($op, ['edit', 'delete'], true)) {
+        $destination .= '&tab=history';
+    }
+    header('Location: dashboard.php?op=' . $destination);
     exit();
 }
 ?>
@@ -57,7 +68,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
             break;
         case 'courses':
-            showCoursesPage($student, $_GET['q'] ?? '');
+            showCoursesPage($db, $student, $_GET['q'] ?? '');
             break;
         case 'professor':
         case 'admin':
