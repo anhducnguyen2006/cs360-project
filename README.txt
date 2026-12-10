@@ -1,4 +1,4 @@
-ClassExp - CS360 Final Project (Project 3)
+ClassExp - CS360 Final Project
 
 Team
 ----
@@ -63,13 +63,3 @@ Testing
   ClassExp360!, which opens the general account experience only.
 - Professor: professor login is not implemented; directory records are not
   usable as sign-in accounts.
-
-Submission notes
-----------------
-- Submit the application from one team member's cs360/proj3 directory, as
-  required by the course. The current test site above is deployed in
-  cs360/final-project; copy the finished project to proj3 before submission.
-- Include all required application assets and the SQL schema/data export.
-  Exclude .git, .DS_Store, and the private .htaccess from the archive.
-- The PHP, HTML, CSS, and JavaScript source files identify the authors at the
-  top of each file. JavaScript for the dialogs is inline in dashboard.php.

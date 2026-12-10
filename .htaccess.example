@@ -1,5 +1,4 @@
-# Copy this file to .htaccess on the Gettysburg server, then set the password
-# there. Do not commit or share the completed .htaccess file.
+# Copy this file to .htaccess on the Gettysburg server, then set the password there.
 DirectoryIndex index.php
 SetEnv CLASSEXP_DB_HOST "cray.cs.gettysburg.edu"
 SetEnv CLASSEXP_DB_NAME "f26_nguyan06"
