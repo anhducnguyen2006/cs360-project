@@ -1,7 +1,7 @@
--- ClassExp database backup for Project 3
--- MySQL-compatible schema and sample data.
+-- Fresh install only: ClassExp schema and sample data.
+-- Complete MySQL schema and seed data for local/demo testing.
 -- Select your assigned database before importing this file.
--- Local example: mysql -u root class_exp < db_backup_proj3.sql
+-- Local example: mysql -u root class_exp < database/fresh_install_schema_and_data.sql
 -- Importing replaces the project tables, including their existing data.
 SET NAMES utf8mb4;
 
