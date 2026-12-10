@@ -59,7 +59,5 @@ Testing
 - General account: create one using Sign up. In the disposable SQL backup,
   alex.chen@example.edu / ClassExp360! is a sample account.
 - Administrator: no administrator-specific functionality is implemented.
-  The disposable backup includes avery.davis@example.edu /
-  ClassExp360!, which opens the general account experience only.
 - Professor: professor login is not implemented; directory records are not
   usable as sign-in accounts.
