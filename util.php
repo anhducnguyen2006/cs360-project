@@ -93,8 +93,8 @@ function showLandingPage($student)
                     <P class="sample-comment">Search the Computer Science faculty directory for ratings and comments submitted by students.</P>
                 </ARTICLE>
                 <ARTICLE class="sample-card">
-                    <H2>Share your completed class</H2>
-                    <P class="sample-comment">Students can review completed classes and the professor they had for that section.</P>
+                    <H2>Share your course experience</H2>
+                    <P class="sample-comment">Post ratings and a comment for a course and a professor from the directory.</P>
                 </ARTICLE>
             </SECTION>
         </DIV>
